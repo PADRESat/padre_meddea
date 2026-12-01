@@ -16,6 +16,46 @@ from astropy.time import Time
 from astropy.timeseries import TimeSeries
 
 
+def read_stix_ephemeris(filename: str | Path) -> TimeSeries:
+    """Read a STIX Solar Orbiter and Earth ephemeris CSV file.
+
+    The CSV timestamp is UTC without light-time correction. Coordinate columns
+    retain their original names and have units of astronomical units. The
+    coordinate frame must be established from the source of the file.
+
+    Parameters
+    ----------
+    filename : str or Path
+        Path to the STIX ephemeris CSV file.
+
+    Returns
+    -------
+    TimeSeries
+        Positions indexed by their UTC timestamps.
+    """
+    result = TimeSeries.read(
+        filename,
+        format="ascii.csv",
+        time_column="UTC (no light time correction)",
+        time_format="isot",
+        time_scale="utc",
+    )
+    for name in (
+        "SolO_X (au)",
+        "SolO_Y(au)",
+        "SolO_Z(au)",
+        "earth_X(AU)",
+        "earth_Y(AU)",
+        "earth_Z(AU)",
+    ):
+        if name not in result.colnames:
+            raise ValueError(f"Missing STIX ephemeris column: {name}")
+        if result[name].dtype.kind not in "iuf":
+            raise ValueError(f"Non-numeric STIX ephemeris column: {name}")
+        result[name].unit = u.au
+    return result
+
+
 def read_flare_list(filename: Path) -> TimeSeries:
     """Read the PADRE MeDDEA flare list csv file into a TimeSeries.
 

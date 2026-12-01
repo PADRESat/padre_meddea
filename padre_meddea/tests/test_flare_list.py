@@ -6,7 +6,49 @@ from astropy.time import Time
 from astropy.timeseries import TimeSeries
 import astropy.units as u
 
-from padre_meddea.io import flare_list
+from padre_meddea.io import flare_list, read_stix_ephemeris
+
+
+def test_read_stix_ephemeris(tmp_path):
+    path = tmp_path / "stix.csv"
+    path.write_text(
+        "UTC (no light time correction),SolO_X (au),SolO_Y(au),SolO_Z(au),"
+        "earth_X(AU),earth_Y(AU),earth_Z(AU)\n"
+        "2025-11-01T00:00:00Z,-0.7146292434216426,-0.2,-0.1,-0.99,0,0\n"
+        "2025-11-01T12:00:59Z,-0.7178623952334724,-0.3,-0.2,-0.98,1e-17,0\n"
+    )
+
+    result = read_stix_ephemeris(path)
+    assert isinstance(result, TimeSeries)
+    assert result.time.scale == "utc"
+    assert result.time[1] == Time("2025-11-01T12:00:59", scale="utc")
+    assert len(result) == 2
+    assert result["SolO_X (au)"][0].to_value(u.au) == pytest.approx(-0.7146292434216426)
+    assert result["earth_Y(AU)"][1].to_value(u.au) == pytest.approx(1e-17, abs=1e-30)
+    assert all(result[name].unit == u.au for name in result.colnames[1:])
+
+
+@pytest.mark.parametrize(
+    ("header", "values", "error"),
+    [
+        (
+            "UTC (no light time correction),SolO_X (au)",
+            "2025-11-01T00:00:00Z,1",
+            "Missing STIX ephemeris column",
+        ),
+        (
+            "UTC (no light time correction),SolO_X (au),SolO_Y(au),SolO_Z(au),"
+            "earth_X(AU),earth_Y(AU),earth_Z(AU)",
+            "2025-11-01T00:00:00Z,bad,0,0,0,0,0",
+            "Non-numeric STIX ephemeris column",
+        ),
+    ],
+)
+def test_read_stix_ephemeris_rejects_bad_columns(tmp_path, header, values, error):
+    path = tmp_path / "stix.csv"
+    path.write_text(f"{header}\n{values}\n")
+    with pytest.raises(ValueError, match=error):
+        read_stix_ephemeris(path)
 
 
 @pytest.fixture

@@ -54,6 +54,18 @@ For housekeeping data it returns two `~astropy.timeseries.TimeSeries` objects.
 
 If there is no readback data then cmd_ts will be None.
 
+Read a STIX Solar Orbiter and Earth ephemeris CSV as a time series:
+
+.. code-block:: python
+
+    from padre_meddea.io import read_stix_ephemeris
+
+    positions = read_stix_ephemeris("stix-ephemeris.csv")
+
+The index is UTC without light-time correction. The six coordinate columns
+retain their CSV names and use astronomical units. The coordinate frame must
+be established from the file's source.
+
 Calibrated data
 ---------------
 
