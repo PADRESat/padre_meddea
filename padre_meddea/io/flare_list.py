@@ -9,15 +9,16 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
-import numpy as np
 import astropy.units as u
+import numpy as np
 from astropy.table import MaskedColumn
 from astropy.time import Time
 from astropy.timeseries import TimeSeries
 
 from padre_meddea import _data_directory
 
-SOLO_POSITION = _data_directory / "solo_position_stixdatacenter.csv"
+SOLO_POSITION_FILE = _data_directory / "solo_position_stixdatacenter.csv"
+
 
 def read_stix_ephemeris(filename: str | Path) -> TimeSeries:
     """Read a STIX Solar Orbiter and Earth ephemeris CSV file.

@@ -1,12 +1,23 @@
 import urllib.error
 
+import astropy.units as u
 import numpy as np
 import pytest
 from astropy.time import Time
 from astropy.timeseries import TimeSeries
-import astropy.units as u
 
-from padre_meddea.io import flare_list, read_stix_ephemeris
+from padre_meddea.io import SOLO_POSITION_FILE, flare_list, read_stix_ephemeris
+
+
+def test_solo_position_file_exists():
+    assert SOLO_POSITION_FILE.exists()
+
+
+def test_read_solo_position_file():
+    result = read_stix_ephemeris(SOLO_POSITION_FILE)
+    assert isinstance(result, TimeSeries)
+    assert result.time.scale == "utc"
+    assert all(result[name].unit == u.au for name in result.colnames[1:])
 
 
 def test_read_stix_ephemeris(tmp_path):
@@ -163,7 +174,9 @@ def test_find_flare_photon_files_no_overlapping_files(monkeypatch):
         {"Time": Time("2025-11-28T20:00:00"), "Version": "v1.0.0", "url": "old"},
         {"Time": Time("2025-11-28T23:00:00"), "Version": "v1.0.0", "url": "later"},
     ]
-    monkeypatch.setattr("sunpy.net.Fido.search", lambda *args, **kwargs: {"padre": rows})
+    monkeypatch.setattr(
+        "sunpy.net.Fido.search", lambda *args, **kwargs: {"padre": rows}
+    )
     flares = TimeSeries(time=Time(["2025-11-28T21:30:00"]))
     flares["end_time"] = Time(["2025-11-28T22:45:00"])
     listed = np.empty(1, dtype=object)
