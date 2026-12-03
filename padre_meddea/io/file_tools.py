@@ -290,3 +290,8 @@ def f_test_fix2():
 def f_test_fix3():
     """Placeholder test for the fix3 function."""
     return True
+
+def blah():
+    """"nothing"""
+    return False
+
