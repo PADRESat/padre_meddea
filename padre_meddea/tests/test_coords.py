@@ -7,7 +7,7 @@ from padre_meddea.util.coords import str_to_stonyhurst
 
 
 @pytest.mark.parametrize(
-    ("location", "latitude", "longitude"),
+    ("location_str", "latitude", "longitude"),
     [
         ("S14E22", -14, -22),
         ("N22E89", 22, -89),
@@ -26,8 +26,8 @@ from padre_meddea.util.coords import str_to_stonyhurst
         ("N14W72", 14, 72),
     ],
 )
-def test_str_to_stonyhurst(location, latitude, longitude):
-    coord = str_to_stonyhurst(location)
+def test_str_to_stonyhurst(location_str, latitude, longitude):
+    coord: SkyCoord = str_to_stonyhurst(location_str)
 
     assert isinstance(coord, SkyCoord)
     assert coord.frame.name == "heliographic_stonyhurst"

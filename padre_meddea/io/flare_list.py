@@ -125,6 +125,8 @@ def read_flare_list(filename: Path) -> TimeSeries:
     ts["quality"] = [int(r["Quality Rating"] or 0) for r in rows]
     ts["grafana_url"] = [r["Grafana Dashboard (Internal Link)"] for r in rows]
     ts["public_url"] = [r["Public"] for r in rows]
+    ts["position"] = [r["Position"] for r in rows]
+    ts["solo_position"] = [r["Solo Position"] for r in rows]
     # multiple files are separated by "|" in the csv, placeholders like "No link" are dropped
     l0_urls = np.empty(len(rows), dtype=object)
     for i, r in enumerate(rows):
