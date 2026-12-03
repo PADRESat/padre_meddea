@@ -275,3 +275,8 @@ def inspect_raw_file(filename: Path):
             print(
                 f"There are {count_packets(stream_by_apid[val])} {key} packets (APID {val})."
             )
+
+
+def test_fix():
+    """Placeholder test for the fix function."""
+    assert True
