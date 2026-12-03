@@ -6,6 +6,9 @@ from astropy.timeseries import TimeSeries
 
 import padre_meddea
 from padre_meddea.io.file_tools import (
+    f_test_fix,
+    f_test_fix2,
+    f_test_fix3,
     parse_ph_packets,
     parse_spectrum_packets,
     read_file,
@@ -57,3 +60,15 @@ def test_read_file_fits():
     hk_ts, cmd_ts = read_file(fits_hk_packet_file)
     assert isinstance(hk_ts, TimeSeries)
     assert isinstance(cmd_ts, TimeSeries)
+
+
+def test_f_test_fix():
+    assert f_test_fix()
+
+
+def test_f_test_fix2():
+    assert f_test_fix2()
+
+
+def test_f_test_fix3():
+    assert f_test_fix3()

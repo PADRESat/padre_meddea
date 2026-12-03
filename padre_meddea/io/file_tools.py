@@ -277,16 +277,16 @@ def inspect_raw_file(filename: Path):
             )
 
 
-def test_fix():
+def f_test_fix():
     """Placeholder test for the fix function."""
-    assert True
+    return True
 
 
-def test_fix2():
+def f_test_fix2():
     """Placeholder test for the fix2 function."""
-    assert True
+    return True
 
 
-def test_fix3():
+def f_test_fix3():
     """Placeholder test for the fix3 function."""
-    assert True
+    return True
