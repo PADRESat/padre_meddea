@@ -28,7 +28,7 @@ def get_earth_coord(time: Time) -> SkyCoord:
 def str_to_stonyhurst(coord_str: str, obstime: Time) -> SkyCoord:
     """Convert a string of the form S14E22 to a SkyCoord in the Stonyhurst frame."""
     lat_str: str = coord_str[0:3].replace("S", "-").replace("N", "")
-    lon_str: str = coord_str[3:].replace("E", "").replace("W", "-")
+    lon_str: str = coord_str[3:].replace("E", "-").replace("W", "")
     lon: u.Quantity = float(lon_str.strip()) * u.deg
     lat: u.Quantity = float(lat_str.strip()) * u.deg
     return SkyCoord(lon, lat, frame="heliographic_stonyhurst", obstime=obstime)
