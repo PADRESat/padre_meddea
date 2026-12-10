@@ -6,60 +6,7 @@ import pytest
 from astropy.time import Time
 from astropy.timeseries import TimeSeries
 
-from padre_meddea.io import SOLO_POSITION_FILE, flare_list, read_stix_ephemeris
-
-
-def test_solo_position_file_exists():
-    assert SOLO_POSITION_FILE.exists()
-
-
-def test_read_solo_position_file():
-    result = read_stix_ephemeris(SOLO_POSITION_FILE)
-    assert isinstance(result, TimeSeries)
-    assert result.time.scale == "utc"
-    assert all(result[name].unit == u.au for name in result.colnames[1:])
-
-
-def test_read_stix_ephemeris(tmp_path):
-    path = tmp_path / "stix.csv"
-    path.write_text(
-        "UTC (no light time correction),SolO_X (au),SolO_Y(au),SolO_Z(au),"
-        "earth_X(AU),earth_Y(AU),earth_Z(AU)\n"
-        "2025-11-01T00:00:00Z,-0.7146292434216426,-0.2,-0.1,-0.99,0,0\n"
-        "2025-11-01T12:00:59Z,-0.7178623952334724,-0.3,-0.2,-0.98,1e-17,0\n"
-    )
-
-    result = read_stix_ephemeris(path)
-    assert isinstance(result, TimeSeries)
-    assert result.time.scale == "utc"
-    assert result.time[1] == Time("2025-11-01T12:00:59", scale="utc")
-    assert len(result) == 2
-    assert result["SolO_X (au)"][0].to_value(u.au) == pytest.approx(-0.7146292434216426)
-    assert result["earth_Y(AU)"][1].to_value(u.au) == pytest.approx(1e-17, abs=1e-30)
-    assert all(result[name].unit == u.au for name in result.colnames[1:])
-
-
-@pytest.mark.parametrize(
-    ("header", "values", "error"),
-    [
-        (
-            "UTC (no light time correction),SolO_X (au)",
-            "2025-11-01T00:00:00Z,1",
-            "Missing STIX ephemeris column",
-        ),
-        (
-            "UTC (no light time correction),SolO_X (au),SolO_Y(au),SolO_Z(au),"
-            "earth_X(AU),earth_Y(AU),earth_Z(AU)",
-            "2025-11-01T00:00:00Z,bad,0,0,0,0,0",
-            "Non-numeric STIX ephemeris column",
-        ),
-    ],
-)
-def test_read_stix_ephemeris_rejects_bad_columns(tmp_path, header, values, error):
-    path = tmp_path / "stix.csv"
-    path.write_text(f"{header}\n{values}\n")
-    with pytest.raises(ValueError, match=error):
-        read_stix_ephemeris(path)
+from padre_meddea.io import flare_list
 
 
 @pytest.fixture
@@ -69,11 +16,13 @@ def flare_csv(tmp_path):
     def write(flux_header=",GOES Flux", first=",5.90E-05", second=","):
         path.write_text(
             "Date,Start Time (UTC),End Time (UTC),GOES Class,Quality Rating,"
-            "Grafana Dashboard (Internal Link),Public,Link to L0 Data,Note"
+            "Grafana Dashboard (Internal Link),Public,flare position,solo lat,solo lon,"
+            "solo radius,Link to L0 Data,Note"
             f"{flux_header}\n"
-            f"2025-11-28,21:52:32,22:41:11,M5.9,1,internal,public,http://a/1.fits,note{first}\n"
-            f"2025-11-28,22:41:11,00:11:32,M1.6,0,,,No link,{second}\n"
-            f"#N/A,#N/A,#N/A,,,,,,,#VALUE!\n"
+            f"2025-11-28,21:52:32,22:41:11,M5.9,1,internal,public,S17E89,1.5,-20.25,0.75,"
+            f"http://a/1.fits,note{first}\n"
+            f"2025-11-28,22:41:11,00:11:32,M1.6,0,,,,,#N/A,,No link,{second}\n"
+            f"#N/A,#N/A,#N/A,,,,,,,,,,,#VALUE!\n"
         )
         return path
 
@@ -89,6 +38,18 @@ def test_read_flare_list_parses_goes_flux(flare_csv):
     assert result["goes_class"].tolist() == ["M5.9", "M1.6"]
     assert result["end_time"][1] == Time("2025-11-29T00:11:32", scale="utc")
     assert result["l0_urls"].tolist() == [["http://a/1.fits"], []]
+    for name in ("solo lat", "solo lon", "solo radius"):
+        assert result[name].dtype.kind == "f"
+    assert result["solo lon"][0] == pytest.approx(-20.25)
+    assert result["solo radius"][0] == pytest.approx(0.75)
+    assert all(np.ma.is_masked(result[name][1]) for name in ("solo lat", "solo lon"))
+
+
+def test_read_flare_list_rejects_invalid_solo_value(flare_csv):
+    path = flare_csv()
+    path.write_text(path.read_text().replace(",-20.25,", ",abc,"))
+    with pytest.raises(ValueError, match="solo lon"):
+        flare_list.read_flare_list(path)
 
 
 def test_read_flare_list_supports_legacy_files_without_flux(flare_csv):

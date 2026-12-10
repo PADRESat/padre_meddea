@@ -15,49 +15,19 @@ from astropy.table import MaskedColumn
 from astropy.time import Time
 from astropy.timeseries import TimeSeries
 
-from padre_meddea import _data_directory
 
-SOLO_POSITION_FILE = _data_directory / "solo_position_stixdatacenter.csv"
-
-
-def read_stix_ephemeris(filename: str | Path) -> TimeSeries:
-    """Read a STIX Solar Orbiter and Earth ephemeris CSV file.
-
-    The CSV timestamp is UTC without light-time correction. Coordinate columns
-    retain their original names and have units of astronomical units. The
-    coordinate frame must be established from the source of the file.
-
-    Parameters
-    ----------
-    filename : str or Path
-        Path to the STIX ephemeris CSV file.
-
-    Returns
-    -------
-    TimeSeries
-        Positions indexed by their UTC timestamps.
-    """
-    result = TimeSeries.read(
-        filename,
-        format="ascii.csv",
-        time_column="UTC (no light time correction)",
-        time_format="isot",
-        time_scale="utc",
-    )
-    for name in (
-        "SolO_X (au)",
-        "SolO_Y(au)",
-        "SolO_Z(au)",
-        "earth_X(AU)",
-        "earth_Y(AU)",
-        "earth_Z(AU)",
-    ):
-        if name not in result.colnames:
-            raise ValueError(f"Missing STIX ephemeris column: {name}")
-        if result[name].dtype.kind not in "iuf":
-            raise ValueError(f"Non-numeric STIX ephemeris column: {name}")
-        result[name].unit = u.au
-    return result
+def _read_float_column(rows: list[dict], starts: list, name: str) -> MaskedColumn:
+    """Convert a csv column to floats, masking blank and spreadsheet "N/A" values."""
+    values, missing = [], []
+    for start, row in zip(starts, rows):
+        value = (row[name] or "").strip()
+        is_missing = value.lower() in ("", "#n/a", "n/a", "nan")
+        missing.append(is_missing)
+        try:
+            values.append(0.0 if is_missing else float(value))
+        except ValueError as exc:
+            raise ValueError(f"Invalid {name} {value!r} for flare at {start}.") from exc
+    return MaskedColumn(values, mask=missing, dtype=float)
 
 
 def read_flare_list(filename: Path) -> TimeSeries:
@@ -76,7 +46,9 @@ def read_flare_list(filename: Path) -> TimeSeries:
     TimeSeries
         Indexed by flare start time with columns ``end_time`` (Time), ``goes_class``,
         ``quality``, ``grafana_url``, ``public_url``, ``l0_urls`` (a list of urls per
-        flare, empty if none are listed) and ``note``. When the input has a
+        flare, empty if none are listed) and ``note``. ``solo lat``, ``solo lon`` and
+        ``solo radius`` are floating-point columns in the units of the csv; blank
+        values are masked. When the input has a
         ``GOES Flux`` column, ``goes_flux`` contains floating-point values; blank
         values are masked. Older files without that column remain supported.
     """
@@ -125,8 +97,10 @@ def read_flare_list(filename: Path) -> TimeSeries:
     ts["quality"] = [int(r["Quality Rating"] or 0) for r in rows]
     ts["grafana_url"] = [r["Grafana Dashboard (Internal Link)"] for r in rows]
     ts["public_url"] = [r["Public"] for r in rows]
-    ts["position"] = [r["Position"] for r in rows]
-    ts["solo_position"] = [r["Solo Position"] for r in rows]
+    ts["flare position"] = [r["flare position"] for r in rows]
+    for name in ("solo lat", "solo lon", "solo radius"):
+        ts[name] = _read_float_column(rows, starts, name)
+
     # multiple files are separated by "|" in the csv, placeholders like "No link" are dropped
     l0_urls = np.empty(len(rows), dtype=object)
     for i, r in enumerate(rows):
