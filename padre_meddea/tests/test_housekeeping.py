@@ -6,6 +6,7 @@ from astropy.timeseries import TimeSeries
 import padre_meddea.housekeeping.calibration as cal
 from padre_meddea import _test_files_directory
 from padre_meddea.housekeeping import housekeeping as hk
+from padre_meddea.util.util import calc_time
 
 hk_packet_file = _test_files_directory / "padreMDU8_240916122904.dat"
 
@@ -15,6 +16,7 @@ NUM_PACKETS = 4
 def test_read_hk_file():
     hk_list = hk.parse_housekeeping_packets(hk_packet_file)
     assert len(hk_list) == NUM_PACKETS
+    assert np.all(hk_list.time == calc_time(hk_list["pkttimes"]))
 
 
 def test_hk_packet_definition():

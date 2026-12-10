@@ -1,6 +1,5 @@
 """Provides functions for housekeeping data"""
 
-import datetime
 from pathlib import Path
 
 import ccsdspy
@@ -11,7 +10,7 @@ from ccsdspy import PacketField
 from ccsdspy.utils import split_by_apid
 
 import padre_meddea
-from padre_meddea import APID, EPOCH, log
+from padre_meddea import APID, log
 from padre_meddea.housekeeping.register import add_register_address_name
 from padre_meddea.util.util import MIN_TIME_BAD, calc_time
 
@@ -45,10 +44,7 @@ def parse_housekeeping_packets(filename: Path):
     packet_definition = packet_definition_hk()
     pkt = ccsdspy.FixedLength(packet_definition)
     hk_data = pkt.load(packet_bytes, include_primary_header=True)
-    hk_pkttimess = [
-        datetime.timedelta(seconds=int(this_t)) + EPOCH
-        for this_t in hk_data["pkttimes"]
-    ]
+    hk_pkttimess = calc_time(hk_data["pkttimes"])
     hk_data = TimeSeries(time=hk_pkttimess, data=hk_data)
     hk_data.meta.update({"ORIGFILE": f"{filename.name}"})
 

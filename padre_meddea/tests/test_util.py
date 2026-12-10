@@ -256,22 +256,28 @@ def test_has_baseline_error():
 @pytest.mark.parametrize(
     "pkt_time_s,pkt_time_clk,ph_clk,output",
     [
-        (0, 0, 0, EPOCH),
-        (1, 0, 0, EPOCH + TimeDelta(1 * u.s)),
-        (10, 0, 0, EPOCH + TimeDelta(10 * u.s)),
-        (0, 1, 0, EPOCH + TimeDelta(0.05 * u.microsecond)),
-        (0, 0, 1, EPOCH + TimeDelta(12.8 * u.microsecond)),
+        (0, 0, 0, EPOCH + TimeDelta(5 * u.s)),
+        (1, 0, 0, EPOCH + TimeDelta(6 * u.s)),
+        (10, 0, 0, EPOCH + TimeDelta(15 * u.s)),
+        (0, 1, 0, EPOCH + TimeDelta(5 * u.s + 0.05 * u.microsecond)),
+        (0, 0, 1, EPOCH + TimeDelta(5 * u.s + 12.8 * u.microsecond)),
         (
             5,
             5,
             5,
             EPOCH
-            + TimeDelta(5 * u.s + 5 * 0.05 * u.microsecond + 5 * 12.8 * u.microsecond),
+            + TimeDelta(10 * u.s + 5 * 0.05 * u.microsecond + 5 * 12.8 * u.microsecond),
         ),
     ],
 )
 def test_calc_time(pkt_time_s, pkt_time_clk, ph_clk, output):
-    assert util.calc_time(pkt_time_s, pkt_time_clk, ph_clk) == output
+    result = util.calc_time(pkt_time_s, pkt_time_clk, ph_clk)
+    assert abs(result - output) < 1 * u.ns
+
+
+def test_calc_time_mission_era_utc_reference():
+    result = util.calc_time(765720381)
+    assert abs(result - Time("2024-04-06T12:06:21", scale="utc")) < 1 * u.ns
 
 
 def test_threshold_to_energy_error():

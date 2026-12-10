@@ -15,7 +15,7 @@ Energy calibration is a crucial step in analyzing photon data, as it ensures tha
    >>> ph_list = read_file(sample_file)
    >>> print(ph_list._text_summary())
    PhotonList (1,273,965 events)
-   2026-07-04 19:45:14.869 - 20:47:23.344 (1hr 2min 8.476s)
+   2026-07-04 19:45:19.869 - 20:47:28.344 (1hr 2min 8.476s)
 
 This sample file includes a solar flare event as well as calibration data, which is useful to confirm the energy calibration process.
 The event data is contained in the `event_list` attribute of the `PhotonList` object, which is a structured array with fields for time, sequence count, clocks, ASIC, channel, A-to-D conversion value, baseline, packet times, packet clock, and pixel number.
@@ -27,7 +27,7 @@ The event data is contained in the `event_list` attribute of the `PhotonList` ob
             time          seqcount clocks  asic channel  atod  baseline  pkttimes pktclock pixel
             Time           uint16  uint16 uint8  uint8  uint16  uint16    uint32   uint32  int64
    ----------------------- -------- ------ ----- ------- ------ -------- --------- -------- -----
-   2026-07-04 19:45:14.869     3511      0     0       0   1257     3583 836509519 17371652     7
+   2026-07-04 19:45:19.869     3511      0     0       0   1257     3583 836509519 17371652     7
 
 In order to calibrate the energy of the photon data, the `calibrate()` method of the `PhotonList` object can be used. This method applies the necessary calibration factors to the A-to-D conversion values, resulting in calibrated energy values for each event.
 This function applies a unique calibration profile to each detector and each pixel.
@@ -65,7 +65,7 @@ Let's plot the spectrum for that time period.
    >>> from padre_meddea.io import read_file
    >>> ph_list = read_file(sample_file)
    >>> ph_list.calibrate()
-   >>> ph_list['2026-07-04T20:08:00':'2026-07-04T20:30:00'].spectrum().plot() # doctest: +SKIP
+   >>> ph_list['2026-07-04T20:08:00':'2026-07-04T20:35:00'].spectrum().plot() # doctest: +SKIP
 
 Finally, let's plot the spectrum for the flare event.
 
@@ -77,7 +77,7 @@ Finally, let's plot the spectrum for the flare event.
    >>> from padre_meddea.io import read_file
    >>> ph_list = read_file(sample_file)
    >>> ph_list.calibrate()
-   >>> ph_list['2026-07-04T20:35:00':'2026-07-04T20:45:00'].spectrum().plot() # doctest: +SKIP
+   >>> ph_list['2026-07-04T20:35:00':'2026-07-04T20:50:00'].spectrum().plot() # doctest: +SKIP
 
 You can also plot the light curve for a specific energy range.
 
