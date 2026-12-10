@@ -1,5 +1,6 @@
 import astropy.units as u
 import pytest
+from astropy.time import Time
 from astropy.coordinates import SkyCoord
 from astropy.tests.helper import assert_quantity_allclose
 
@@ -27,7 +28,8 @@ from padre_meddea.util.coords import str_to_stonyhurst
     ],
 )
 def test_str_to_stonyhurst(location_str, latitude, longitude):
-    coord: SkyCoord = str_to_stonyhurst(location_str)
+    obstime = Time("2024-06-01T00:00:00")
+    coord: SkyCoord = str_to_stonyhurst(location_str, obstime)
 
     assert isinstance(coord, SkyCoord)
     assert coord.frame.name == "heliographic_stonyhurst"
