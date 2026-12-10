@@ -284,7 +284,7 @@ def calc_time(pkt_time_s, pkt_time_clk=0, ph_clk=0) -> Time:
     """
     Convert times to a Time object
     """
-    LEAP_SECONDS = 4 * u.s  # there are 4 leap seconds since EPOCH and launch
+    LEAP_SECONDS = 5 * u.s  # five leap seconds between EPOCH and launch
     deltat = TimeDelta(
         pkt_time_s * u.s
         + pkt_time_clk * 0.05 * u.microsecond
