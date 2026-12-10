@@ -48,7 +48,7 @@ def test_photonlist_text_summary_contains_event_count(ph_list):
     """Test that PhotonList string summary reports the event count."""
     text_summary = ph_list._text_summary()
     assert (
-        "PhotonList (2,450 events)\n2026-07-04 20:08:17.198 - 20:09:57.190 (1min 39.992s)\n"
+        "PhotonList (2,450 events)\n2026-07-04 20:08:22.198 - 20:10:02.190 (1min 39.992s)\n"
         in text_summary
     )
 

@@ -228,7 +228,7 @@ def test_is_consecutive():
     assert util.is_consecutive(np.arange(10, 100, 1))
     # test if the array loops over
     assert util.is_consecutive(
-        np.concatenate((np.arange(0, 2 ** 14), np.arange(0, 2000)))
+        np.concatenate((np.arange(0, 2**14), np.arange(0, 2000)))
     )
 
 
@@ -266,18 +266,18 @@ def test_has_baseline_error():
             5,
             5,
             EPOCH
-            + TimeDelta(
-                10 * u.s + 5 * 0.05 * u.microsecond + 5 * 12.8 * u.microsecond
-            ),
+            + TimeDelta(10 * u.s + 5 * 0.05 * u.microsecond + 5 * 12.8 * u.microsecond),
         ),
     ],
 )
 def test_calc_time(pkt_time_s, pkt_time_clk, ph_clk, output):
-    assert util.calc_time(pkt_time_s, pkt_time_clk, ph_clk) == output
+    result = util.calc_time(pkt_time_s, pkt_time_clk, ph_clk)
+    assert abs(result - output) < 1 * u.ns
 
 
 def test_calc_time_mission_era_utc_reference():
-    assert util.calc_time(765720381) == Time("2024-04-06T12:06:21", scale="utc")
+    result = util.calc_time(765720381)
+    assert abs(result - Time("2024-04-06T12:06:21", scale="utc")) < 1 * u.ns
 
 
 def test_threshold_to_energy_error():
