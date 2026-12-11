@@ -5,6 +5,7 @@ from pathlib import Path
 
 import ccsdspy
 import numpy as np
+import astropy.units as u
 from astropy.io import ascii
 from astropy.timeseries import TimeSeries
 from ccsdspy import PacketField
@@ -16,6 +17,9 @@ from padre_meddea.housekeeping.register import add_register_address_name
 from padre_meddea.util.util import MIN_TIME_BAD, calc_time
 
 _data_directory = padre_meddea._data_directory / "housekeeping"
+
+# Time differences between consecutive housekeeping samples above this are suspect
+MIN_BAD_HK_DIFF = 10 * u.s
 
 hk_definitions = ascii.read(_data_directory / "hk_packet_def.csv")
 hk_definitions.add_index("name")
@@ -152,6 +156,12 @@ def clean_hk_data(hk_ts: TimeSeries) -> TimeSeries:
     TimeSeries
         The cleaned housekeeping data.
     """
+    # Nothing to clean, skip the interpolation calculations
+    bad_mask = hk_ts.time < MIN_TIME_BAD
+    has_large_diff = np.any((hk_ts.time[1:] - hk_ts.time[:-1]) > MIN_BAD_HK_DIFF)
+    if not np.any(bad_mask) and not has_large_diff:
+        return hk_ts
+
     # Calculates Differences in Time-Related Columns
     dts = hk_ts.time[1:] - hk_ts.time[:-1]
     if "pkttimes" in hk_ts.columns:
@@ -165,7 +175,7 @@ def clean_hk_data(hk_ts: TimeSeries) -> TimeSeries:
     median_dt = np.median(dts)
     median_pkttimes_diff = np.median(pkttimes_diff)
 
-    bad_indices = np.argwhere(hk_ts.time < MIN_TIME_BAD)
+    bad_indices = np.argwhere(bad_mask)
     for this_bad_index in bad_indices:
         if this_bad_index < len(hk_ts.time) - 1:
             hk_ts.time[this_bad_index] = hk_ts.time[this_bad_index + 1] - median_dt
