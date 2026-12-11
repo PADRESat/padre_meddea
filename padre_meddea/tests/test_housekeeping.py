@@ -1,6 +1,7 @@
 import astropy.units as u
 import numpy as np
 import pytest
+from astropy.time import Time
 from astropy.timeseries import TimeSeries
 
 import padre_meddea.housekeeping.calibration as cal
@@ -39,3 +40,47 @@ def test_parse_error_summary_raise():
     ts1["error_flag"] = 2 ** np.arange(16)
     with pytest.raises(ValueError):
         cal.parse_error_summary(ts1)
+
+
+def _hk_timeseries(times):
+    return TimeSeries(
+        time=Time(times), data={"pkttimes": np.arange(len(times), dtype=float)}
+    )
+
+
+def test_clean_hk_data_clean_returns_unchanged():
+    ts = TimeSeries(
+        time_start=Time("2025-01-01"),
+        time_delta=1 * u.s,
+        n_samples=5,
+        data={"pkttimes": np.arange(5.0)},
+    )
+    before = ts.time.copy()
+    result = hk.clean_hk_data(ts)
+    assert result is ts
+    assert np.all(result.time == before)
+
+
+def test_clean_hk_data_large_gap_not_modified():
+    gap = hk.MIN_BAD_HK_DIFF + 5 * u.s
+    ts = _hk_timeseries(
+        ["2025-01-01T00:00:00", "2025-01-01T00:00:01", "2025-01-01T00:00:01"]
+    )
+    ts.time[2] = ts.time[1] + gap
+    before = ts.time.copy()
+    result = hk.clean_hk_data(ts)
+    assert np.all(result.time == before)
+
+
+def test_clean_hk_data_replaces_bad_time():
+    ts = _hk_timeseries(
+        [
+            "2000-01-01T00:00:00",
+            "2025-01-01T00:00:01",
+            "2025-01-01T00:00:02",
+            "2025-01-01T00:00:03",
+        ]
+    )
+    result = hk.clean_hk_data(ts)
+    assert np.all(result.time >= hk.MIN_TIME_BAD)
+    assert abs(result.time[0] - result.time[1] + 1 * u.s) < 1 * u.ms
