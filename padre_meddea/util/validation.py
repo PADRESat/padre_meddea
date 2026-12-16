@@ -201,7 +201,7 @@ def validate(
     """
     validation_warnings = []
     # Run Baseline CCSDSPy validation
-    ccsdspy_warnings = utils.validate(file, APID.values())
+    ccsdspy_warnings = utils.validate(file, valid_apids)
     validation_warnings.extend(ccsdspy_warnings)
     # Run custom validation functions
     if custom_validators:
