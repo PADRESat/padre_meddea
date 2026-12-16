@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=45", "setuptools_scm[toml]>=6.2", "wheel"]
+requires = ["setuptools>=77.0.0", "setuptools_scm[toml]>=6.2", "wheel"]
 build-backend = 'setuptools.build_meta'
 
 [project]
@@ -16,16 +16,15 @@ authors = [
   {name = "Gwendoline Marc", email="gwendoline.marc@cea.fr"},
   {name = "Olivier Limousin", email="olivier.limousin@cea.fr"}
 ]
-license = {file = "LICENSE.rst"}
-requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE.md"]
+requires-python = ">=3.11"
 keywords = ["nasa mission", "space weather"]
 classifiers = [
   "Development Status :: 3 - Alpha",
-  "License :: OSI Approved :: Apache 2.0",
   "Natural Language :: English",
   "Operating System :: OS Independent",
   "Programming Language :: Python",
-  "Programming Language :: Python :: 3.8",
   "Intended Audience :: Science/Research",
   "Topic :: Scientific/Engineering",
   "Topic :: Scientific/Engineering :: Physics",
@@ -45,27 +44,22 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-  'coverage>=5.0.3',
-  'pytest',
-  'pytest-astropy',
-  'pytest-cov',
-  'coverage[toml]',
-  'pytest-doctestplus',
-  'ruff',
-  'moto',
+  "padre_meddea[net, other, docs, test, style]"
 ]
 
+net = ['moto']
 docs = ['sphinx', 'sphinx-automodapi', 'matplotlib', 'sphinx-copybutton', 'pydata-sphinx-theme']
 
 test = ['pytest', 'pytest-astropy', 'pytest-cov', 'coverage[toml]', 'moto']
 
 style = ['ruff']
+other = ['ipython', 'pre-commit', 'gitpython']
 
 [tool.setuptools.package-data]
 "padre_meddea.data" = ["**"]
 
-[tool.setuptools]
-packages = ["padre_meddea"]
+[tool.setuptools.packages.find]
+include = ["padre_meddea*"]
 
 [tool.setuptools_scm]
 write_to = "padre_meddea/_version.py"
@@ -133,8 +127,8 @@ exclude = [
 line-length = 88
 indent-width = 4
 
-# Assume Python 3.10
-target-version = "py310"
+# Assume Python 3.11
+target-version = "py311"
 
 [tool.ruff.lint]
 # Enable Pyflakes (`F`) and a subset of the pycodestyle (`E`)  codes by default.
