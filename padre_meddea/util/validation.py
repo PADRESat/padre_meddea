@@ -12,7 +12,9 @@ from padre_meddea import APID, log
 from padre_meddea.util.util import is_consecutive
 
 
-def validate_packet_checksums(file: Path, output_bad_packets: bool = False) -> List[str]:
+def validate_packet_checksums(
+    file: Path, output_bad_packets: bool = False
+) -> List[str]:
     """
     Custom Validation Function to check that all packets have contents that match their checksums. This is achieved be a rolling XOR of the packet contents. If the final XOR value is not 0, a warning is issued.
 
