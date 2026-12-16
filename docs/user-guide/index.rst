@@ -14,6 +14,8 @@ Note that this package is still in active development.
 
    overview
    data
+   flare_list
+   coords
    level0
    pixels
    photons/index.rst
