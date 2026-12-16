@@ -5,14 +5,17 @@ import numpy as np
 from astropy.time import Time
 from astropy.timeseries import TimeSeries
 from specutils import SpectralRegion
-from swxsoc.util.util import create_annotation, record_timeseries
+from swxsoc.db.timeseries import record_timeseries
+from swxsoc.util.grafana import create_annotation
 
 from padre_meddea.housekeeping.calibration import get_calibration_func
+from padre_meddea.net import PADREClient
 from padre_meddea.spectrum.calibration import (
     calibrate_linear_speclist,
     get_ql_calibration_file,
 )
-from padre_meddea.spectrum.spectrum import SpectrumList
+from padre_meddea.spectrum.spectrum import PhotonList, SpectrumList
+from padre_meddea.util.util import parse_raw_meddea_filename, parse_science_filename
 
 
 def record_spectra(spec_list: SpectrumList):
@@ -32,10 +35,15 @@ def record_spectra(spec_list: SpectrumList):
         record_timeseries(ts, "spectra", "meddea")
 
 
-def record_photons(pkt_list, event_list):
+def record_photons(ph_list: PhotonList):
     """Send photon time series data to AWS."""
-    record_timeseries(pkt_list, "photon_pkt", "meddea")
-    create_annotation(pkt_list.time[0], f"{pkt_list.meta['ORIGFILE']}", ["meta"])
+    if not ph_list.calibrated:
+        ph_list.calibrate()
+    energy_edges = [5, 10, 15, 25, 50, 100] * u.keV
+    ts = ph_list.lightcurve(energy_edges=energy_edges, time_bin_size=1 * u.s)
+    record_timeseries(ts, "spectra", "meddea")
+    # following line is no longer neccesary because we get this inform from the metatracker
+    #  create_annotation(ph_list.time[0], f"{ph_list.meta['ORIGFILE']}", ["meta"])
 
 
 def record_housekeeping(hk_ts: TimeSeries):
@@ -72,10 +80,19 @@ def record_cmd(cmd_ts):
     create_annotation(cmd_ts.time[0], f"{cmd_ts.meta['ORIGFILE']}", ["meta"])
 
 
-def record_filename(filename: str, start_time: Time, end_time: Time):
+def record_filename(filename: str, start_time: Time, end_time: Time, level_str: str):
     """Record filename and time range of the file"""
     ts = TimeSeries(time=[start_time])
     #  convert end time to timestream compatible timestamp, same format as start time
-    ts["end_time"] = str(int(end_time.to_datetime().timestamp() * 1000))
-    ts["filename"] = filename
-    record_timeseries(ts, "files", "meddea")
+    ts["end_time"] = [str(int(end_time.to_datetime().timestamp() * 1000))]
+    ts["filename"] = [filename]
+    url_base = f"{PADREClient.baseurl}/padre/padre-meddea/"
+    if level_str == "raw":
+        tokens = parse_raw_meddea_filename(filename)
+    else:
+        tokens = parse_science_filename(filename)
+    data_type = tokens["descriptor"]
+    time_path = PADREClient._generate_time_paths(start_time, end_time)
+    url = f"{url_base}/{level_str}/{data_type}/{time_path[0]}"
+    ts["url"] = [url]
+    record_timeseries(ts, f"files_{level_str}", "meddea")

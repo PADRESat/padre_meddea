@@ -13,11 +13,9 @@ import padre_meddea.util.pixels as pixels
 from padre_meddea import log
 from padre_meddea.io import file_tools
 from padre_meddea.io.fits_tools import get_comment, get_obs_header, get_primary_header
+from padre_meddea.spectrum.spectrum import PhotonList
 from padre_meddea.util import validation
-from padre_meddea.util.util import (
-    calc_time,
-    create_meddea_filename,
-)
+from padre_meddea.util.util import calc_time, create_meddea_filename
 
 __all__ = [
     "process_file",
@@ -46,7 +44,10 @@ def process_file(filename: Path, overwrite=False) -> list:
 
     if file_path.suffix.lower() in [".bin", ".dat"]:  # raw file
         # Before we process, validate the file with CCSDS
-        custom_validators = [validation.validate_packet_checksums]
+        custom_validators = [
+            validation.validate_packet_checksums,
+            lambda f: validation.validate_file_size(f, size_limit=10500000),  # 10 MB
+        ]
         validation_findings = validation.validate(
             file_path,
             valid_apids=list(padre_meddea.APID.values()),
@@ -59,6 +60,7 @@ def process_file(filename: Path, overwrite=False) -> list:
 
         # Prepare Metadata for Output Files Naming and Headers
         test_flag = False
+        input_level_str = "raw"
         level_str = "l0"
 
         # Look for each kind of data in the parsed packets
@@ -70,6 +72,14 @@ def process_file(filename: Path, overwrite=False) -> list:
             log.info(
                 f"Found photon data, {len(event_list)} photons and {len(pkt_list)} packets."
             )
+            ph_list = PhotonList(pkt_list, event_list)
+            try:
+                ph_list.calibrate()
+                aws_db.record_photons(ph_list)
+            except Exception as e:
+                log.error(
+                    f"Failed to calibrate and record photons for file {filename}: {e}"
+                )
 
             event_list = Table(event_list)
             event_list.remove_column("time")
@@ -99,9 +109,16 @@ def process_file(filename: Path, overwrite=False) -> list:
 
             # PKT HDU
             # record originating filename
-            aws_db.record_filename(file_path.name, pkt_list.time[0], pkt_list.time[-1])
+            aws_db.record_filename(
+                file_path.name,
+                pkt_list.time[0],
+                pkt_list.time[-1],
+                level_str=input_level_str,
+            )
             # record output filename
-            aws_db.record_filename(path.name, pkt_list.time[0], pkt_list.time[-1])
+            aws_db.record_filename(
+                path.name, pkt_list.time[0], pkt_list.time[-1], level_str=level_str
+            )
             pkt_list = Table(pkt_list)
             pkt_list.remove_column("time")
 
@@ -185,9 +202,11 @@ def process_file(filename: Path, overwrite=False) -> list:
             )
             primary_hdr["FILENAME"] = (path.name, get_comment("FILENAME"))
             # record originating filename
-            aws_db.record_filename(file_path.name, date_beg, date_end)
+            aws_db.record_filename(
+                file_path.name, date_beg, date_end, level_str=input_level_str
+            )
             # record output filename
-            aws_db.record_filename(path.name, date_beg, date_end)
+            aws_db.record_filename(path.name, date_beg, date_end, level_str=level_str)
             empty_primary_hdu = fits.PrimaryHDU(header=primary_hdr)
 
             # Create HK HDU
@@ -277,9 +296,13 @@ def process_file(filename: Path, overwrite=False) -> list:
                 overwrite=overwrite,
             )
             # record originating filename
-            aws_db.record_filename(file_path.name, ts.time[0], ts.time[-1])
+            aws_db.record_filename(
+                file_path.name, ts.time[0], ts.time[-1], level_str=input_level_str
+            )
             # record output filename
-            aws_db.record_filename(path.name, ts.time[0], ts.time[-1])
+            aws_db.record_filename(
+                path.name, ts.time[0], ts.time[-1], level_str=level_str
+            )
             primary_hdr["FILENAME"] = (path.name, get_comment("FILENAME"))
 
             # Spectrum HDU

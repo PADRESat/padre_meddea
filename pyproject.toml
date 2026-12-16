@@ -9,9 +9,12 @@ readme = "README.rst"
 dynamic = ["version"]
 authors = [
   {name = "Steven Christe", email="steven.christe@nasa.gov"},
-  {name = "Andrew Robbertz", email="a.robbertz@gmail.com"},
+  {name = "Andrew Robbertz", email="andrew.l.robbertz@nasa.gov"},
   {name = "Damian Barrous-Dume", email="dbarrous@navteca.com"},
   {name = "Niharika Godbole", email="niharika.godbole@nasa.gov"},
+  {name = "Muriel Stiefel", email="muriel.stiefel@fhnw.ch"},
+  {name = "Gwendoline Marc", email="gwendoline.marc@cea.fr"},
+  {name = "Olivier Limousin", email="olivier.limousin@cea.fr"}
 ]
 license = {file = "LICENSE.rst"}
 requires-python = ">=3.10"
@@ -29,15 +32,15 @@ classifiers = [
 ]
 dependencies = [
   'astropy==6.1.*',
-  'numpy==2.*',
+  'numpy<2.4',
   'sunpy==6.*',
-  'roentgen',
+  'roentgen==2.2.0',
   'specutils==1.*',
-  'ccsdspy==1.4.*',
+  'ccsdspy',
   'matplotlib==3.10.*',
   'swxsoc @ git+https://github.com/swxsoc/swxsoc.git@main',
   'gitpython==3.1.*',
-  'solarnet_metadata @ git+https://github.com/IHDE-Alliance/solarnet_metadata.git@solarnet_metadata_package',
+  'solarnet_metadata',
 ]
 
 [project.optional-dependencies]
@@ -49,11 +52,12 @@ dev = [
   'coverage[toml]',
   'pytest-doctestplus',
   'ruff',
+  'moto',
 ]
 
 docs = ['sphinx', 'sphinx-automodapi', 'matplotlib', 'sphinx-copybutton', 'pydata-sphinx-theme']
 
-test = ['pytest', 'pytest-astropy', 'pytest-cov', 'coverage[toml]']
+test = ['pytest', 'pytest-astropy', 'pytest-cov', 'coverage[toml]', 'moto']
 
 style = ['ruff']
 
