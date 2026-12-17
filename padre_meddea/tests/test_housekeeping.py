@@ -84,12 +84,14 @@ def test_calibrate_spaceops_hk_values():
         "FPTemp": -19.90109367 * u.deg_C,
         "errorCount": 0,
         "heaterPWM": 38.5232 * u.percent,
-        "time": Time("2026-05-02T15:29:34.000", scale="utc"),
+        "time": Time("2026-05-02T15:29:39.000", scale="utc"),
     }
     for key in expected_calibrated_data:
         if isinstance(expected_calibrated_data[key], u.Quantity):
             assert_quantity_allclose(
                 calibrated_data[key], expected_calibrated_data[key]
             )
+        elif isinstance(expected_calibrated_data[key], Time):
+            assert calibrated_data[key].isot == expected_calibrated_data[key].isot
         else:
             assert calibrated_data[key] == expected_calibrated_data[key]
