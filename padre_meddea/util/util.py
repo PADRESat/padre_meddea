@@ -284,12 +284,13 @@ def calc_time(pkt_time_s, pkt_time_clk=0, ph_clk=0) -> Time:
     """
     Convert times to a Time object
     """
+    LEAP_SECONDS = 5 * u.s  # five leap seconds between EPOCH and launch
     deltat = TimeDelta(
         pkt_time_s * u.s
         + pkt_time_clk * 0.05 * u.microsecond
         + ph_clk * 12.8 * u.microsecond
     )
-    result = Time(EPOCH + deltat)
+    result = Time(EPOCH + deltat + LEAP_SECONDS)
     return result
 
 
@@ -340,7 +341,7 @@ def str_to_fits_keyword(keyword: str) -> str:
 
 def is_consecutive(arr: np.array) -> bool:
     """Return True if the packet sequence numbers are all consecutive integers, has no missing numbers."""
-    MAX_SEQCOUNT = 2 ** 14 - 1  # 16383
+    MAX_SEQCOUNT = 2**14 - 1  # 16383
 
     # Ensure arr is at least 1D
     arr = np.atleast_1d(arr)

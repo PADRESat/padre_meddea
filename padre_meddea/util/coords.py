@@ -1,9 +1,7 @@
 import astropy.units as u
 from astropy.coordinates import SkyCoord
 from astropy.time import Time, TimeDelta
-from sunpy.coordinates import (
-    get_horizons_coord,
-)
+from sunpy.coordinates import get_horizons_coord
 
 
 def get_solo_coord(time: Time) -> SkyCoord:

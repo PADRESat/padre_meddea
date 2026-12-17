@@ -1,8 +1,8 @@
 import astropy.units as u
 import pytest
-from astropy.time import Time
 from astropy.coordinates import SkyCoord
 from astropy.tests.helper import assert_quantity_allclose
+from astropy.time import Time
 
 from padre_meddea.util.coords import str_to_stonyhurst
 

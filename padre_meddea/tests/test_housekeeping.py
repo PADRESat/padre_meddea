@@ -8,6 +8,7 @@ from astropy.timeseries import TimeSeries
 import padre_meddea.housekeeping.calibration as cal
 from padre_meddea import _test_files_directory
 from padre_meddea.housekeeping import housekeeping as hk
+from padre_meddea.util.util import calc_time
 
 hk_packet_file = _test_files_directory / "padreMDU8_240916122904.dat"
 
@@ -17,6 +18,7 @@ NUM_PACKETS = 4
 def test_read_hk_file():
     hk_list = hk.parse_housekeeping_packets(hk_packet_file)
     assert len(hk_list) == NUM_PACKETS
+    assert np.all(hk_list.time == calc_time(hk_list["pkttimes"]))
 
 
 def test_hk_packet_definition():
@@ -82,12 +84,14 @@ def test_calibrate_spaceops_hk_values():
         "FPTemp": -19.90109367 * u.deg_C,
         "errorCount": 0,
         "heaterPWM": 38.5232 * u.percent,
-        "time": Time("2026-05-02T15:29:34.000", scale="utc"),
+        "time": Time("2026-05-02T15:29:39.000", scale="utc"),
     }
     for key in expected_calibrated_data:
         if isinstance(expected_calibrated_data[key], u.Quantity):
             assert_quantity_allclose(
                 calibrated_data[key], expected_calibrated_data[key]
             )
+        elif isinstance(expected_calibrated_data[key], Time):
+            assert calibrated_data[key].isot == expected_calibrated_data[key].isot
         else:
             assert calibrated_data[key] == expected_calibrated_data[key]

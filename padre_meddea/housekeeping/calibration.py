@@ -66,7 +66,7 @@ def calibrate_spaceops_hk_values(hk_dict: dict) -> dict:
     timestamp = np.array(
         [hk_dict["TimeStamp2"], hk_dict["TimeStamp1"]], dtype="uint16"
     ).view(dtype="uint32")
-    calibrated_hk_dict["time"] = calc_time(timestamp)
+    calibrated_hk_dict["time"] = calc_time(timestamp[0])
     return calibrated_hk_dict
 
 
